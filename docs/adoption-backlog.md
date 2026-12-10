@@ -19,9 +19,9 @@ craft-i18n, app template, layering checks). Most-valuable first.
 - [x] **`zero-http` (seed)** — plan0's `AppError` extracted to a shared crate (clean HTTP error contract);
   plan0 re-exports it. OpenAPI/migration scaffolding still to add.
 - [x] **Extend the command registry** — cards, epics, sprints and programmes all route through the registry
-  + MCP as single-writer, exposed at `POST /v1/mcp`. **Remaining follow-ups (tracked, not blocking):** the
-  complex ops (complete-sprint, burndown, roadmap) and token-grant-derived write scope (instead of the
-  `X-MCP-Scope` header).
+  + MCP as single-writer, exposed at `POST /v1/mcp`. Write capability is **derived from the API token's
+  scope** (plan0 #59), not a client-supplied header — a read-only token can't mutate over MCP or REST.
+  **Remaining follow-up (tracked, not blocking):** the complex ops (complete-sprint, burndown, roadmap).
 - [x] **`zero-authz`** — ReBAC engine extracted with policy *parameterised*, not baked in. The engine
   (relationship walk, group resolution, cycle guards, tenant isolation) lives in `0-libs`; each app supplies
   a `Policy` trait impl — object types as strings, inheritance, and context-dependent rules via named boolean
