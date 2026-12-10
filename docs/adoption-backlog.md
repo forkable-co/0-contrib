@@ -18,16 +18,18 @@ craft-i18n, app template, layering checks). Most-valuable first.
   just `uses:` them (craft-common-actions parity).
 - [x] **`zero-http` (seed)** — plan0's `AppError` extracted to a shared crate (clean HTTP error contract);
   plan0 re-exports it. OpenAPI/migration scaffolding still to add.
-- [~] **Extend the command registry** — cards ✅ and epics ✅ route through the registry + MCP as
-  single-writer. **Next (mechanical, same pattern):** sprints and programmes CRUD. Then the complex ops
-  (complete-sprint, burndown, roadmap) and token-grant-derived write scope (instead of the `X-MCP-Scope`
-  header).
+- [x] **Extend the command registry** — cards, epics, sprints and programmes all route through the registry
+  + MCP as single-writer, exposed at `POST /v1/mcp`. **Remaining follow-ups (tracked, not blocking):** the
+  complex ops (complete-sprint, burndown, roadmap) and token-grant-derived write scope (instead of the
+  `X-MCP-Scope` header).
+- [x] **`zero-authz`** — ReBAC engine extracted with policy *parameterised*, not baked in. The engine
+  (relationship walk, group resolution, cycle guards, tenant isolation) lives in `0-libs`; each app supplies
+  a `Policy` trait impl — object types as strings, inheritance, and context-dependent rules via named boolean
+  `Attrs`. plan0's private-override is now one guarded arm of its `Plan0Policy`, not a special case in the
+  engine. plan0's 13 original engine tests are the crate's behavioural spec; plan0 adopted it with no
+  behaviour change. Design + decisions: `0-libs/docs/zero-authz-design.md`.
 
 ### Deferred — need design, not just mechanical work
-
-- [ ] **`zero-authz`** — the ReBAC *engine* is generic, but plan0's check encodes plan0's **policy**
-  (`ObjType::Page | Space` inheritance, the private-override rules). A real extraction must parameterise the
-  object-type/permission policy first; doing it as a verbatim move would be over-sharing. **Design needed.**
 - [ ] **`0-i18n`** — English-keyed translation catalogs (craft-i18n parity). A real feature: a frontend i18n
   runtime + a catalog format + string extraction. Scope before building.
 - [ ] **Layering enforcement** — a build-time crate-layer check applies to the *multi-crate* apps (type0,
