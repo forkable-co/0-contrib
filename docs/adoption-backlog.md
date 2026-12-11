@@ -39,8 +39,11 @@ craft-i18n, app template, layering checks). Most-valuable first.
   components on headless primitives — Base UI / React Aria / Radix, styled with the tokens, not a styled
   framework). App surfaces standardize on React; type0's embeddable widget stays zero-runtime. **Tokens
   first** (real consumers now: data0's `{{THEME_TOKENS}}`, type0's redesign); `@0/ui` stays in plan0 until
-  type0's migration is the 2nd consumer. Design + decisions: `docs/0-ui-design.md`. **Next:** extract
-  `@0/tokens` + plan0 colour-token paydown.
+  type0's migration is the 2nd consumer. Design + decisions: `docs/0-ui-design.md`. **Done:** `0-ui` repo
+  stood up (public, MPL-2.0) with **`@0/tokens` v0.1** — a 34-token CSS-variable contract (light + dark,
+  light/dark-parity CI gate); plan0 #64 (colour-token paydown) then plan0 #65 (plan0 consumes `@0/tokens` as
+  the first consumer, via git-dep-by-rev — validates the path). **Next:** wire a vanilla consumer (data0
+  `{{THEME_TOKENS}}` / type0), then stand up `@0/ui` when type0's redesign is the 2nd React consumer.
 
 ### Deferred — need design, not just mechanical work
 - [ ] **Layering enforcement** — a build-time crate-layer check applies to the *multi-crate* apps (type0,
