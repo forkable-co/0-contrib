@@ -39,8 +39,9 @@ Rust.** data0 already anticipates token-based theming.
 
 ### D1 — Standardize app surfaces on React, built on headless primitives
 
-App UIs converge on **React**, and shared components are built on a **headless primitive library** (Radix UI
-or React Aria — chosen when `@0/ui` is stood up) rather than a styled framework.
+App UIs converge on **React**, and shared components are built on a **headless primitive library** — the
+shortlist is **Base UI**, **React Aria**, or **Radix UI**, chosen when `@0/ui` is stood up (§6) — rather than
+a styled framework.
 
 The expensive, bug-prone parts — popover positioning, focus management, keyboard nav, ARIA, a date-picker
 calendar — are solved once by the primitive library and satisfy `standards/accessibility.md` by
@@ -111,8 +112,16 @@ a web component. Shipping a React runtime into someone else's page is the wrong 
 
 ## 6. Open questions
 
-- **Radix UI vs React Aria** for the primitive layer — decided at step 2, against the first real component
-  set.
+- **Primitive library** — decided at step 2, against the first real component set. Shortlist, current lean
+  first:
+  - **Base UI** (`@base-ui/react`) — stable 1.0 since Dec 2025, monthly releases; from the Material UI /
+    Radix / Floating UI creators; component-level ergonomics with Floating UI positioning built in. The
+    front-runner, and effectively Radix's successor. Youngest, so the API is still settling.
+  - **React Aria** (Adobe) — the most rigorous a11y and the best internationalized date/calendar + locale
+    handling (relevant given `standards/time-and-i18n.md` and our DatePicker); hooks-based, so more
+    boilerplate. Pick it if we expect locale/date-heavy UI.
+  - **Radix UI** — mature and battle-tested (shadcn's base), but its maintenance cadence has been uneven and
+    much of its talent moved to Base UI; the weakest bet for a *new* foundation.
 - **Status/priority colors:** become themeable tokens, or documented as intentionally theme-fixed (semantic
   colors that should read the same across skins)? Decide during step 1.
 - **Registry:** GitHub Packages (mirrors the private-app-on-Free-tier constraints) vs npm public.
