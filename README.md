@@ -17,6 +17,7 @@ only through a PR **here**, so the apps can't drift apart one commit at a time.
 | [`standards/core.md`](standards/core.md) | Authority, scope, the non-negotiables |
 | [`standards/rust.md`](standards/rust.md) | Rust house rules (no panic, lints as gates, layering) |
 | [`standards/security.md`](standards/security.md) | Tenancy + Postgres RLS, authz, secrets, prompt-injection posture |
+| [`standards/auth.md`](standards/auth.md) | Login flow: constant-time verify, no enumeration, per-account lockout |
 | [`standards/testing.md`](standards/testing.md) | Co-located tests, the RLS integration harness |
 | [`standards/pull-requests.md`](standards/pull-requests.md) | One-issue PRs, conventional commits, rev bumps |
 | [`standards/agents.md`](standards/agents.md) | Rules for AI agents working in a 0 repo |

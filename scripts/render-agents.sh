@@ -16,7 +16,7 @@ repo_section="${1:-.agents-this-repo.md}"   # per-app section, if present
 sed -e "s|{{SOURCE_SHA}}|$source_sha|g" -e "s|{{CONTRIB_URL}}|$contrib_url|g" \
     "$contrib_dir/AGENTS.template.md"
 
-for f in core rust security testing pull-requests agents claims naming processes time-and-i18n licensing accessibility; do
+for f in core rust security auth testing pull-requests agents claims naming processes time-and-i18n licensing accessibility; do
   printf '\n\n'
   cat "$std/$f.md"
 done
