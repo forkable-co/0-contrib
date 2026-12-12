@@ -34,6 +34,20 @@ craft-i18n, app template, layering checks). Most-valuable first.
   since the app's UI is React. Catalogs + runtime live in the app (`web/`); extract to a shared package only
   when a 2nd TS app exists. A catalog compiler/validator gates `pnpm build`; each locale is a code-split
   chunk. French seed.
+- [~] **`0-i18n` extraction (v2) — standardise terminology across all apps.** Pull the catalogs out of
+  the React app into a standalone public `0-i18n` repo (**data only**), and split the runtime per stack:
+  **`zero-i18n`** in `0-libs` (Rust — for `type0`/`data0`/`0-core` and the zero-runtime widget) and
+  **`@0/i18n`** in `0-ui` (TypeScript — React surfaces). Apps embed the catalogs at **build time** via
+  `ZERO_I18N_DIR`, never as a dependency, so a build with it unset is English-only and still builds
+  offline/in a fork (`0-i18n` ADR 0002, after craft-i18n's). A shared `common.tsv` + per-app overrides
+  is the terminology layer, grown **additively** (ADR 0003). Cross-runtime agreement is held by a
+  `conformance/` suite in `0-i18n` that runs both runtimes over shared fixtures. Naming unaffected:
+  rule 1 already reserves the `0-i18n` repo, and the Rust crate is `zero-i18n` in `0-libs` per rule 2.
+  **Done:** all three scaffolded — format spec + offline validator + French seed + conformance
+  harnesses; the `zero-i18n` crate (tests/clippy/fmt clean); the `@0/i18n` package (tsc clean,
+  behaviour matched to the crate). **Next:** wire the first consumers (`type0` `zero-http` AppError
+  for Rust, the React app for TS), build the vite embed plugin + the app `build.rs`, then flip the
+  conformance suite to STRICT once both runtimes are wired.
 - [~] **`0-ui` (shared frontend substrate)** — share the frontend the way `0-libs` shares the backend: a
   public `0-ui` repo publishing `@0/tokens` (framework-agnostic CSS-variable contract) + `@0/ui` (React
   components on headless primitives — Base UI / React Aria / Radix, styled with the tokens, not a styled
