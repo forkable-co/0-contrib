@@ -1,6 +1,6 @@
 # 0-ui design — a shared frontend substrate for the 0 suite
 
-**Status:** proposed · **Date:** 2026-12-11 · **Scope:** the family's web frontends
+**Status:** proposed · **Date:** 2026-12-11 · **Scope:** the suite's web frontends
 
 The backend half of the platform is already shared ([`0-libs`](https://github.com/forkable-co/0-libs)
 crates, pinned by rev; standards in this repo). The frontends are not: each app grew its own UI
@@ -16,24 +16,23 @@ It is a design record, not a standard. The enforceable rules it leans on already
 Across the suite we are re-solving the same frontend problems per app: dropdowns, date pickers, popovers,
 focus management, keyboard nav, light/dark theming, the look and feel. Each solution is a separate
 maintenance surface and a separate chance to ship a janky or inaccessible control. A small team cannot
-afford four divergent UI codebases. The apps arose organically; this is the moment to set a sustainable,
+afford several divergent UI codebases. The apps arose organically; this is the moment to set a sustainable,
 modular foundation before there are more of them.
 
-## 2. Verified frontend inventory
+## 2. Frontend inventory
 
-As of 2026-12-11 (checked against each repo's tree, not assumed):
+The suite's web frontends fall into a few shapes:
 
-| App | Stack | Shape |
-|---|---|---|
-| **plan0** | **React 19 + Vite + TypeScript** | the only build-step SPA (`web/src/*.tsx`) |
-| **type0** | vanilla HTML/CSS/JS, no build | 3 surfaces (`crates/type0-server/web/` agent dashboard + status page, `assets/sdk.js` embeddable widget); token-less; a redesign is already queued (`type0/docs/ui-redesign-handoff.md`) |
-| **care0** | vanilla HTML/CSS/JS, no build | real multi-page app (`crates/api/ui/`: chat, whānau, provider, NHI lookup, link-device), own fonts, vendored libs; distinct playful identity |
-| **data0** | vanilla, server-templated | omnibox data console (`ui/`); already has a `{{THEME_TOKENS}}` injection seam |
-| diaswarm | vanilla static `site/` | marketing, not an app |
-| kariz | — | CLI / MCP tool, no frontend |
+- **One build-step SPA** — React 19 + Vite + TypeScript. The only app with a build step; the eventual home
+  of the shared component set.
+- **Several vanilla, no-build apps** — plain HTML/CSS/JS served from Rust. These range from a single console
+  surface to a multi-page app, each with its own identity and fonts. One is server-templated and already has a
+  theme-token injection seam.
+- **One embeddable widget** — injected into third-party sites; must stay tiny and zero-runtime.
+- **CLI / MCP tools** — no frontend.
 
-Four real app frontends. **plan0 is the only React one; the other three are vanilla, no-build, served from
-Rust.** data0 already anticipates token-based theming.
+So: one React app, a handful of vanilla apps, and a widget with special constraints. Token-based theming is
+already anticipated by at least one vanilla app.
 
 ## 3. Decisions
 
@@ -50,8 +49,8 @@ construction. The *look* stays ours.
 **Rejected: a styled framework (Ant Design, Mantine).** Its value is hundreds of pre-skinned widgets, which
 is mostly wasted when every surface is re-skinned to a bespoke per-app identity; it is a heavy dependency
 with its own theming engine (CSS-in-JS / token model) — lock-in that cuts against the lean, sovereign,
-forkable ethos; and its house style fights plan0's and care0's custom identities. We take the *mechanics*
-from a library and keep the *styling* as our own token-driven CSS.
+forkable ethos; and its house style fights the apps' custom identities. We take the *mechanics* from a
+library and keep the *styling* as our own token-driven CSS.
 
 ### D2 — Two packages: `@0/tokens` and `@0/ui`
 
@@ -62,48 +61,47 @@ from a library and keep the *styling* as our own token-driven CSS.
   styled **with the tokens, not CSS-in-JS**. No brand decisions baked into a component; identity lives
   entirely in the token skin.
 
-Splitting them is what lets care0/data0/type0 benefit from shared *theming* before (or without) adopting
+Splitting them is what lets the vanilla apps benefit from shared *theming* before (or without) adopting
 React components.
 
 ### D3 — Governance mirrors `0-libs`
 
-A new **public** repo **`forkable-co/0-ui`**, sibling to `0-libs`: publishes `@0/tokens` and `@0/ui` to
-GitHub Packages, **pinned by rev per app** (a bump is its own PR). Infra repo public; apps stay private —
-the same split and the same reason as `0-libs` (so private-app CI can resolve it on the Free tier).
+A **public** repo **`forkable-co/0-ui`**, sibling to `0-libs`: publishes `@0/tokens` and `@0/ui`, **pinned by
+rev per app** (a bump is its own PR). Infra repo public; apps stay private — the same split and the same
+reason as `0-libs` (so private-app CI can resolve it on the Free tier).
 
 ### D4 — Extraction discipline: tokens first, components on the second consumer
 
 Same rule as the i18n runtime (extract to a shared package only when a real second consumer exists):
 
-- **`@0/tokens` ships first** — it already has ≥2 consumers (data0's `{{THEME_TOKENS}}`, type0's redesign),
-  so extracting it is not speculative.
-- **`@0/ui` stays inside plan0 until the second React app lands** (type0's migration). Pulling a component
-  API out against a sample size of one bakes plan0's internals into a "shared" package with a worse import
-  path. plan0's `web/src/ui.tsx` (`Select` + `DatePicker`, already token-driven and app-neutral) is the
-  proof-of-concept the eventual package is lifted from.
+- **`@0/tokens` ships first** — it already has more than one consumer among the vanilla apps, so extracting it
+  is not speculative.
+- **`@0/ui` stays inside the React app until a second React app lands.** Pulling a component API out against a
+  sample size of one bakes one app's internals into a "shared" package with a worse import path. The React
+  app's existing `Select` + `DatePicker` (already token-driven and app-neutral) are the proof-of-concept the
+  eventual package is lifted from.
 
 ### D5 — The embeddable widget is a deliberate exception
 
-type0's widget (`sdk.js`, injected into third-party sites) stays tiny and zero-runtime — vanilla, Preact, or
-a web component. Shipping a React runtime into someone else's page is the wrong trade. The widget consumes
+The embeddable widget (injected into third-party sites) stays tiny and zero-runtime — vanilla, Preact, or a
+web component. Shipping a React runtime into someone else's page is the wrong trade. The widget consumes
 `@0/tokens` for visual consistency but not `@0/ui`.
 
 ## 4. Rollout (cheap → committed)
 
-1. **Tokens + leak paydown (now).** Extract `@0/tokens` from plan0's `styles.css`; fold plan0's remaining
-   hard-coded colors into named tokens — the status/priority dot hex in `board.tsx`/`roadmap.tsx` and the
-   calendar selected-day `#fff` in `styles.css` — so the token contract is complete. Wire data0 and the
-   type0 redesign to the token names (vanilla, no React).
-2. **`@0/ui` stand-up.** Create the package with plan0 as first consumer; move Select/DatePicker/Icon/toasts
-   onto the chosen primitive library. Pick Radix vs React Aria here.
-3. **First migration: type0.** Its queued redesign — three surfaces that currently "share nothing" — becomes
-   the first React + `@0/ui` adoption, and the second consumer that validates the component API.
-4. **care0 last, in daylight.** A regulated ~44-crate platform; migrate carefully and deliberately, never in
-   bulk — consistent with the backlog's care0 caution.
+1. **Tokens + leak paydown (now).** Extract `@0/tokens` from the React app's styles; fold the remaining
+   hard-coded colours into named tokens so the token contract is complete. Wire the vanilla apps to the token
+   names (no React).
+2. **`@0/ui` stand-up.** Create the package with the React app as first consumer; move
+   Select/DatePicker/Icon/toasts onto the chosen primitive library. Pick the primitive library here.
+3. **First migration: the second React app.** A queued redesign becomes the first React + `@0/ui` adoption,
+   and the second consumer that validates the component API.
+4. **The largest app last, in daylight.** A large, regulated multi-crate platform; migrate carefully and
+   deliberately, never in bulk.
 
 ## 5. Non-goals (for now)
 
-- Not rewriting care0's or data0's frontend ahead of a reason to touch it.
+- Not rewriting any app's frontend ahead of a reason to touch it.
 - Not a styled component framework; not CSS-in-JS.
 - Not a full type scale — a `--font-sans`/`--font-mono` pair plus "apps self-host fonts" is enough until a
   second app needs a different scale.
@@ -124,4 +122,4 @@ a web component. Shipping a React runtime into someone else's page is the wrong 
     much of its talent moved to Base UI; the weakest bet for a *new* foundation.
 - **Status/priority colors:** become themeable tokens, or documented as intentionally theme-fixed (semantic
   colors that should read the same across skins)? Decide during step 1.
-- **Registry:** GitHub Packages (mirrors the private-app-on-Free-tier constraints) vs npm public.
+- **Registry:** a package registry vs git-dep-by-rev (mirrors the private-app constraints).

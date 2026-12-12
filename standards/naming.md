@@ -3,7 +3,7 @@
 Consistent names make the suite legible and keep the shared tooling (render, CI, pinning) working.
 
 1. **Repos.** Platform repos are `0-<thing>` (`0-contrib`, `0-libs`, `0-common-actions`, `0-app-template`,
-   `0-i18n`). Apps are `<name>0` (`plan0`, `care0`, `type0`).
+   `0-i18n`). Apps are `<name>0`.
 2. **Shared crates.** Live in `0-libs` and are named `zero-<area>` (a Rust crate/lib name can't start with a
    digit), lib name `zero_<area>` — `zero-tenant`, `zero-auth`, `zero-command`. App crates are
    `<app>-<area>` and never depended on by another app.
