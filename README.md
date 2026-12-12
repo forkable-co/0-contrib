@@ -1,7 +1,7 @@
 # 0-contrib
 
-The shared **standards** for the [forkable-co](https://github.com/forkable-co) **0 suite** — `plan0`, `care0`,
-`type0`, `diaswarm`, `kariz`, and whatever comes next.
+The shared **standards** for the [forkable-co](https://github.com/forkable-co) **0 suite** — the apps built
+on the shared substrate.
 
 One set of rules, versioned in one place. Each app repo carries a **generated** `AGENTS.md` / `CLAUDE.md`
 built from the files in [`standards/`](standards); the copy in an app repo is not edited by hand. Rules change
@@ -43,7 +43,7 @@ forkable-co/
 ├─ 0-contrib          ← you are here (standards)
 ├─ 0-libs             ← shared crates, pinned to ONE rev (zero-tenant, zero-auth, …)
 ├─ 0-common-actions   ← shared CI
-└─ plan0 care0 type0 diaswarm kariz   ← apps; consume 0-libs, never each other
+└─ apps (private)                     ← consume 0-libs, never each other
 ```
 
 MPL-2.0. See the platform overview for the full rationale and roadmap.
