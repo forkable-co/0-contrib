@@ -12,7 +12,7 @@ The 0 suite is FOSS with no lock-in; licensing is part of that promise.
 4. **Originality.** The suite's apps are **original** work for the NGO sector. Do not copy proprietary code,
    trademarks, brand assets, icons or copyrighted text into a repo. Interoperating with a format or API is
    fine; reproducing someone's protected material is not.
-5. **No lock-in, enforced.** Every app exports its data in an open, documented format and is self-hostable
-   with documented steps (core rule 5). A feature that would trap data in a hosted-only service is rejected.
+5. **No lock-in, enforced** (`core.md` rule 5): a feature that would trap data in a hosted-only service, with
+   no open-format export and self-host path, is rejected.
 6. **Secrets are not content.** Credentials, tokens and customer data never enter a repo, a fixture, or a
    log (see `security.md`).

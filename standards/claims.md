@@ -3,8 +3,7 @@
 Several contributors — people and AI agents — work the suite in parallel. Claims stop two from building the
 same thing.
 
-1. **Search first.** Before starting an issue, search open/closed issues and PRs and recent `main` commits in
-   the files involved. If it's done or in flight, say so and stop (see `agents.md`).
+1. **Search first** (`agents.md` rule 2): if the issue is already done or in flight, say so and stop.
 2. **Claim before coding.** Comment on the issue that you're taking it before you write code. If no issue
    exists for non-trivial work, open one and claim it.
 3. **One owner at a time.** Don't start an issue with a live claim by another account. A claim older than a
