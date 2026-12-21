@@ -10,9 +10,8 @@ How the shared platform changes, versions and ships.
 
 ## Shared crates (`0-libs`)
 
-2. All `0-libs` crates are pinned at **one `rev`** per app; a `rev` move is its own PR
-   (`pull-requests.md` rule 5). A crate bump that changes behaviour re-runs the consuming app's tests before
-   the bump merges.
+2. A `0-libs` `rev` move is its own PR (`versioning.md`, `pull-requests.md` rule 5); a bump that changes
+   behaviour re-runs the consuming app's tests before it merges.
 3. A whole-suite dependency alignment (e.g. a database-driver major) lands in `0-libs` first, then in each
    app as its own PR, lightweight apps before heavy ones.
 

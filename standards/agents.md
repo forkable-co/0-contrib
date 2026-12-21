@@ -12,11 +12,10 @@ These extend the core rules for an AI agent (or any automated contributor) worki
    before writing code, and say so if you stop.
 4. **Wait politely.** Don't poll in a loop; wait for CI with a single `gh pr checks --watch`. At a rate limit,
    stop and say so.
-5. **Ask before the irreversible** (core rule 7): publishing, releasing, secrets, spending, force-push beyond
-   your own branch, deleting branches/tags, merging, approving, deploying.
+5. **Ask before the irreversible** — the `core.md` rule 7 list, plus approving a request for the operator.
 6. **Every feature works headlessly.** New state-changing behaviour is a registered command first; the UI
    calls it. If it can't be driven from the CLI/automation surface, it isn't finished.
-7. **Don't silence lints or fake green.** Fix what clippy reports; make `-D warnings` pass for real. Don't
-   present skipped steps or failing tests as success.
+7. **Don't fake green.** Fix what clippy reports, don't silence it (`rust.md` rule 3); never present skipped
+   steps or failing tests as success.
 8. **Scope.** One issue per PR; refactors separate; CI and `rev`-bump changes separate (see
    `pull-requests.md`).
