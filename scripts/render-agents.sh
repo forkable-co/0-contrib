@@ -55,8 +55,9 @@ fi
 printf '\n<!-- 0-contrib:end -->\n'
 
 # ---- 2. Full standards -> the `standards` skill (written in place) ----
-skill_dir=".claude/skills/standards"
-mkdir -p "$skill_dir"
+# Path is overridable (SKILL_OUT) so a drift check can render to a scratch file.
+skill_out="${SKILL_OUT:-.claude/skills/standards/SKILL.md}"
+mkdir -p "$(dirname "$skill_out")"
 {
   cat <<SKILLHEAD
 ---
@@ -76,4 +77,4 @@ SKILLHEAD
     cat "$std/$f.md"
   done
   printf '\n<!-- 0-contrib:end -->\n'
-} > "$skill_dir/SKILL.md"
+} > "$skill_out"
