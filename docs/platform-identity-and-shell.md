@@ -2,6 +2,12 @@
 
 **Status:** proposed · **Date:** 2026-12-24 · **Scope:** suite-wide identity, tenancy and cross-product navigation
 
+> **Identity decision superseded:** this doc's original choice — id0 built on `zero-auth` with
+> Keycloak as an "escape hatch" — is replaced by
+> [`identity-architecture.md`](identity-architecture.md): **Keycloak is the IdP engine and id0
+> becomes a thin identity-api over it**, with real federation and Keycloak Organizations. The
+> entitlement model, the gateway/shell, and the app token-validation seam below still stand.
+
 The 0 suite is a set of self-hostable apps (word0, grid0, care0, plan0, type0, …) over a shared
 substrate ([`0-libs`](https://github.com/forkable-co/0-libs) crates, standards in this repo, and the
 shared frontend in [`0-ui`](https://github.com/forkable-co/0-ui) — see [`0-ui-design.md`](0-ui-design.md)).
