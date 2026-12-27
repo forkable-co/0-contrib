@@ -250,10 +250,11 @@ licensed one exists. **Stance: build as little as possible.**
 
 **Prior art.**
 
-- *Product shape (one surface, many editors over shared content):* **Nextcloud** + Nextcloud Office
-  (Collabora via **WOPI**) / OnlyOffice — the self-host SharePoint analogue. AGPLv3, PHP: a reference and a
-  product an operator may run alongside, **not** something we vendor (the licensing standard bars AGPL in what
-  we distribute).
+- *Product shape (one surface over shared content):* **Nextcloud** + Nextcloud Office (Collabora via
+  **WOPI**) / OnlyOffice — the self-host SharePoint analogue. We borrow its *content-surface* shape, **not**
+  its reliance on third-party editors: the suite's editors are **word0/grid0/pdf0, built in-house** — that is
+  the product. AGPLv3, PHP — a reference and a product an operator may run alongside, not something we vendor
+  (the licensing standard bars AGPL in what we distribute).
 - *Repository abstraction (one content store many apps share):* **JCR / Apache Jackrabbit (Oak)** and the
   **CMIS** (OASIS) interop standard with **Apache Chemistry** (Apache-2.0, Java) — the right conceptual model
   and the interop surface to speak, even though the implementations are JVM-bound.
@@ -269,9 +270,11 @@ licensed one exists. **Stance: build as little as possible.**
 | Authorization (ReBAC) | **Already have it — build nothing** | `zero-authz` (Zanzibar-style) | ours (MPL-2.0) |
 | Storage backends (bytes) | **Adopt / vendor** | **Apache OpenDAL** (Rust; S3, WebDAV, fs, azblob, gcs — 50+ backends) behind the `DocumentStore` seam | Apache-2.0 |
 | Content model (identity, renditions, versions, metadata, lineage) | **Build — thin**; no permissive non-JVM engine to fork (CMIS servers are Java, or AGPL e.g. NemakiWare) | suite-specific glue over OpenDAL + zero-authz | ours (MPL-2.0) |
-| Editing / interop | **Expose standards, don't build editors** | **WOPI** host → Collabora / OnlyOffice / desktop Office; optionally a **CMIS** surface for third-party clients | open protocols |
+| Editing surfaces | **Build — this *is* the product** | word0 / grid0 / pdf0, the specialisation surfaces (§4b); the suite exists to be the editor | ours (MPL-2.0) |
+| Interop (optional) | **Expose standards** | **CMIS** / **WOPI** surfaces so documents move in and out and external tools can reach suite content — import/export, **not** a substitute for our editors | open protocols |
 
-**Net:** the only genuinely new code is the **thin content model** (document identity + renditions +
-lineage) — a few tables and a seam — sitting on **OpenDAL** for bytes and **zero-authz** for permissions, and
-speaking **WOPI/CMIS** outward so NGOs plug existing tools in rather than us reimplementing storage or
-editors. This resolves the earlier build-vs-adopt fork in favour of **adopt-where-good, build-only-the-glue**.
+**Net:** we build what the suite *is* — the editors (**word0/grid0/pdf0**) and the **thin content model**
+(document identity + renditions + lineage, a few tables and a seam) — and we **don't** rebuild commodity
+plumbing: **OpenDAL** for storage bytes, **zero-authz** for permissions, and optional **CMIS/WOPI** interop
+surfaces so documents move in and out of the suite. This resolves the earlier build-vs-adopt fork in favour of
+**adopt the commodity substrate, build the product**.
