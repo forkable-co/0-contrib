@@ -8,6 +8,12 @@
 > becomes a thin identity-api over it**, with real federation and Keycloak Organizations. The
 > entitlement model, the gateway/shell, and the app token-validation seam below still stand.
 
+> **Resource stance extended:** §10's "products own resources … no app's documents change" is refined by
+> [`platform-content-and-capabilities.md`](platform-content-and-capabilities.md): documents become a shared
+> **content plane** with renditions, and capabilities (e.g. render-to-PDF, sign) compose **across** apps, so
+> a document authored in one app can be acted on by another with no download/upload. Tenancy and in-product
+> authorization are preserved exactly as below.
+
 The 0 suite is a set of self-hostable apps (word0, grid0, care0, plan0, type0, …) over a shared
 substrate ([`0-libs`](https://github.com/forkable-co/0-libs) crates, standards in this repo, and the
 shared frontend in [`0-ui`](https://github.com/forkable-co/0-ui) — see [`0-ui-design.md`](0-ui-design.md)).
