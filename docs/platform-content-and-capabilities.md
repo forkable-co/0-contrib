@@ -84,7 +84,8 @@ Promote the store seam into `0-libs` as **`zero-docstore`**, with:
   is shared code, not the data across tenants.
 - **Authorization unchanged in kind.** `zero-authz` ReBAC tuples attach to the **document** object, so
   view/edit/sign grants work the same whether the caller is in word0's surface or pdf0's. (pdf0's signing
-  role — ADR 0004 — becomes a capability permission on the document/org, not a pdf0-local concept.)
+  role — ADR 0004 — becomes a capability permission on the document/org, not a pdf0-local concept.) The full
+  three-layer model and how a grant crosses apps are in **§4d**.
 - **Pluggable backends** as ADR 0001 intended (Postgres today; object store / BYO drive later), now once
   for the suite.
 
@@ -112,6 +113,62 @@ The shell presents, for a given document, **the capabilities the org is entitled
 authorized for** — regardless of which specialisation authored it. Invoking one may transparently trigger a
 prerequisite (render a PDF rendition before signing). This is what makes "areas of specialisation" feel like
 one product.
+
+### 4d. Permissioning across apps — three layers, one document
+
+The question "how do documents fit into authz / RBAC / RLS" has **three distinct layers**. Keeping them
+distinct is precisely what makes one shared content plane safe; collapsing them is what would make it
+dangerous.
+
+| Layer | Answers | Scope | Where it lives | Change in the shared plane |
+|---|---|---|---|---|
+| **RLS — tenancy** | Is this document in my org *at all*? | structural, org-wide | Postgres policy on every row, `app.tenant_id = org_id` | unchanged in kind — content-plane rows carry `org_id` and the same policy; org = the suite tenant (identity doc §6) |
+| **ReBAC — `zero-authz`** | May *I* view / edit / manage this *specific* document? | per-document, within an org | tuples on the `document`/`folder` object | **moves to one shared tuple store** so a grant is honoured in every surface — today each app has its *own* `relationships` table, which is what siloes sharing |
+| **Roles — RBAC** | May I invoke capability *C* (e.g. sign)? | per-capability, within an org | org membership role (id0: owner/admin/member) **+** functional capability grants (e.g. `signer`) | functional roles become **capability grants on the org or document**, not app-local — pdf0 PR #17's `signing-admin`/`signer` is the first |
+
+An action passes only when **every applicable layer says yes**, checked cheap-to-expensive:
+
+1. **Org entitlement** (id0) — the org must hold the capability's product entitlement, or the capability is
+   not offered at all (identity doc §3).
+2. **RLS** — the document row must be in the caller's org; a wrong-org id simply does not exist to the query.
+3. **Document permission** (ReBAC) — the caller must hold what the capability touches: `view` to read a
+   rendition, `edit` to add one.
+4. **Capability role**, where a capability gates on one — signing additionally needs the `signer` role;
+   managing signing identities needs `signing-admin`. **This is the "gate/separate role"**: a *capability
+   grant* (org-wide or per-document), deliberately distinct from document `edit`.
+
+**Why this forces authz out of the app.** `pdf.sign` invoked from **word0's** "send for signature" and from
+**pdf0's** own UI must authorize *identically*. So the ReBAC tuples and the capability grants cannot live
+inside pdf0 — they move to the shared plane (one `zero-authz` store), and the capability checks them wherever
+it runs. pdf0's existing schema is the starting point: objects `document`/`folder`, perms
+`view`/`edit`/`manage`, inheritance via a `parent` folder; signing adds a `sign` perm gated on `signer`.
+
+**Renditions inherit — they don't multiply authz.** A rendition is part of its document, not a separate
+authz object: "may I view the *signed* PDF of D?" is exactly "may I view D?". Sharing, grants and RLS attach
+to the **document**; every rendition rides along with its lineage. Producing a sensitive rendition (a signed
+one) is the capability-role gate above — not a new shareable object. The sharing model stays one object deep.
+
+### 4e. The single document surface (how they're exposed + UI)
+
+"Exposed to different apps in a single interface" is the shell's **document surface** — one library the user
+sees regardless of which app authored each document:
+
+- **One listing, ReBAC-filtered inside the org.** It lists documents the user holds `view` on, within their
+  org (RLS). Each row shows its **source specialisation** (word0 / grid0 / pdf0) and its **renditions**
+  (`docx`, `pdf`, `pdf/signed`). This is the query pdf0's `/v1/documents` already runs (list filtered by
+  `view`), promoted to span the org's content plane.
+- **Opening = choosing a specialisation, not a store.** Opening D in pdf0 vs word0 picks the surface best
+  suited to a rendition; the object is one and the same. An app surface may *filter* the library to what it
+  can meaningfully open (by rendition type) but never to a different *set* of objects.
+- **Capabilities presented per document.** The detail view shows D's capability menu — **only those the org
+  is entitled to and the user is authorized for**. Honest state (`core.md` §6): a capability the org lacks is
+  absent; one the user lacks the role for is shown disabled *with the reason* ("needs the signer role"),
+  never silently missing and never a fake success.
+- **Sharing is one object, suite-wide.** The share dialog grants viewer/editor/owner (and `signer`) on the
+  **document**; because the tuples live in the shared store, it takes effect in every surface at once (pdf0
+  already invalidates its authz cache on a grant change — that invalidation becomes suite-wide).
+- **Accessibility** (`accessibility.md`): library and capability menu are keyboard-navigable with visible
+  focus and native semantics; capability state (enabled/disabled + reason) is text, not colour alone.
 
 ## 5. The worked example (end to end, no file ferrying)
 
@@ -174,3 +231,9 @@ Everything else there (id0, gateway, entitlements, the shell) stands and is the 
    `zero-command`/MCP registry.)
 4. **First reference** — which store to migrate onto `zero-docstore` first (pdf0 is smallest/newest), and
    which cross-app flow to ship first (word0→pdf→sign is the highest-value).
+5. **One shared `zero-authz` tuple store, or federated per-app tuples?** Recommended: **one shared store** on
+   the content plane, so a grant is honoured in every surface and a cross-app capability check is
+   single-sourced. Per-app `relationships` tables are exactly what silo sharing today (§4d).
+6. **Rendition authorization** — **inherit from the document** (recommended, one object deep) vs. per-rendition
+   grants. Inheritance keeps "the signed PDF of this contract" sharable exactly like the contract; gate the
+   *production* of a sensitive rendition with a capability role instead of a new object (§4d).
