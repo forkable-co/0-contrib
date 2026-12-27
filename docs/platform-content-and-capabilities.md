@@ -87,7 +87,8 @@ Promote the store seam into `0-libs` as **`zero-docstore`**, with:
   role — ADR 0004 — becomes a capability permission on the document/org, not a pdf0-local concept.) The full
   three-layer model and how a grant crosses apps are in **§4d**.
 - **Pluggable backends** as ADR 0001 intended (Postgres today; object store / BYO drive later), now once
-  for the suite.
+  for the suite — implemented by **vendoring a standards-based storage engine** (Apache OpenDAL) behind the
+  seam rather than hand-writing adapters (§11), so the only new code is the thin content model.
 
 ### 4b. Capabilities — shared commands over content
 
@@ -195,7 +196,8 @@ sees regardless of which app authored each document:
 ## 7. Phasing
 
 - **Phase 0 — shared content plane.** Extract `zero-docstore` (0-libs): document identity + renditions +
-  provenance, RLS + zero-authz preserved. Migrate one app's store onto it behind the existing seam (no UX
+  provenance, RLS + zero-authz preserved. Bytes go through a vendored **Apache OpenDAL** backend (§11), so
+  only the thin content model is new code. Migrate one app's store onto it behind the existing seam (no UX
   change) as the reference.
 - **Phase 1 — content-addressed capabilities.** Let a capability take `(document, rendition)` and the gateway
   route cross-service. Express `doc.render(pdf)` and `pdf.sign` on the bus; relocate ADR 0004 custody to
@@ -237,3 +239,39 @@ Everything else there (id0, gateway, entitlements, the shell) stands and is the 
 6. **Rendition authorization** — **inherit from the document** (recommended, one object deep) vs. per-rendition
    grants. Inheritance keeps "the signed PDF of this contract" sharable exactly like the contract; gate the
    *production* of a sensitive rendition with a capability role instead of a new object (§4d).
+
+## 11. Prior art & build-vs-adopt
+
+The model in §4 is a **content services platform (CSP)** — the modern ECM shape SharePoint popularised: a
+content repository + a permission model + a surface, with apps as editors over it. That pattern is
+well-trodden in FOSS, which de-risks it and — more importantly — means we should **adopt and expose
+standards rather than build**, forking/vendoring a standards-based engine wherever a good, permissively
+licensed one exists. **Stance: build as little as possible.**
+
+**Prior art.**
+
+- *Product shape (one surface, many editors over shared content):* **Nextcloud** + Nextcloud Office
+  (Collabora via **WOPI**) / OnlyOffice — the self-host SharePoint analogue. AGPLv3, PHP: a reference and a
+  product an operator may run alongside, **not** something we vendor (the licensing standard bars AGPL in what
+  we distribute).
+- *Repository abstraction (one content store many apps share):* **JCR / Apache Jackrabbit (Oak)** and the
+  **CMIS** (OASIS) interop standard with **Apache Chemistry** (Apache-2.0, Java) — the right conceptual model
+  and the interop surface to speak, even though the implementations are JVM-bound.
+- *Full ECM engines:* **Alfresco Community** (LGPLv3) and **Nuxeo** (Apache-2.0) — complete CSPs, far heavier
+  than the suite needs and JVM-bound.
+- *Shared authorization (one tuple store many apps check):* **Google Zanzibar** → **OpenFGA** / **SpiceDB**
+  (Apache-2.0). `zero-authz` already *is* a Zanzibar-style engine, so this layer is solved in-house.
+
+**The adopt-vs-build map.**
+
+| Layer | Decision | Engine / standard | Licence |
+|---|---|---|---|
+| Authorization (ReBAC) | **Already have it — build nothing** | `zero-authz` (Zanzibar-style) | ours (MPL-2.0) |
+| Storage backends (bytes) | **Adopt / vendor** | **Apache OpenDAL** (Rust; S3, WebDAV, fs, azblob, gcs — 50+ backends) behind the `DocumentStore` seam | Apache-2.0 |
+| Content model (identity, renditions, versions, metadata, lineage) | **Build — thin**; no permissive non-JVM engine to fork (CMIS servers are Java, or AGPL e.g. NemakiWare) | suite-specific glue over OpenDAL + zero-authz | ours (MPL-2.0) |
+| Editing / interop | **Expose standards, don't build editors** | **WOPI** host → Collabora / OnlyOffice / desktop Office; optionally a **CMIS** surface for third-party clients | open protocols |
+
+**Net:** the only genuinely new code is the **thin content model** (document identity + renditions +
+lineage) — a few tables and a seam — sitting on **OpenDAL** for bytes and **zero-authz** for permissions, and
+speaking **WOPI/CMIS** outward so NGOs plug existing tools in rather than us reimplementing storage or
+editors. This resolves the earlier build-vs-adopt fork in favour of **adopt-where-good, build-only-the-glue**.
