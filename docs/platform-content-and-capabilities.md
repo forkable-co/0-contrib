@@ -195,6 +195,9 @@ sees regardless of which app authored each document:
 
 ## 7. Phasing
 
+> **Implementation plan:** the buildable slices, touch-points and decisions for Phases 1 & 2 are in
+> [`content-plane-phasing.md`](content-plane-phasing.md).
+
 - **Phase 0 — shared content plane.** Extract `zero-docstore` (0-libs): document identity + renditions +
   provenance, RLS + zero-authz preserved. Bytes go through a vendored **Apache OpenDAL** backend (§11), so
   only the thin content model is new code. Migrate one app's store onto it behind the existing seam (no UX
