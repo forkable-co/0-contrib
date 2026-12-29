@@ -1,6 +1,6 @@
 # Content plane — Phase 1 & 2 phasing
 
-**Status:** proposed · **Date:** 2026-12-28 · **Scope:** a buildable plan for cross-app documents + capabilities
+**Status:** proposed · **Date:** 2026-12-28 (rev 2026-12-30: +1d pdf0 store retirement; s2s-auth settled) · **Scope:** a buildable plan for cross-app documents + capabilities
 
 The design is [`platform-content-and-capabilities.md`](platform-content-and-capabilities.md) (the content
 plane + capability bus) over the identity model in [`identity-architecture.md`](identity-architecture.md)
@@ -101,6 +101,38 @@ Expose `POST /v1/mcp` per app (the registry already exists: `zero-command` + its
 transport-agnostic) and teach the gateway to route `capability → service`. This is the groundwork for Phase 2;
 the 1b slice deliberately side-steps a general bus by having the two services talk directly.
 
+### 1d · pdf0 edits a file0 document in place — and retires its own suite store
+
+1b proved the write path (a derived `pdf` rendition goes back onto the file0 document). But today, when the
+shell deep-links a file0 PDF into pdf0 (`/app/?open=<file0-doc-id>`), pdf0 lands it in a **read-only
+`FileViewer`** — a column of page images from `/v1/file0/documents/{id}/pages`, with none of the product: no
+ribbon, no annotate, no edit, no OCR. The full `Editor` only runs on pdf0's **own** documents (`openId` → its
+embedded docstore). So a suite document is a second-class citizen in the very app meant to edit it, and pdf0
+still keeps a parallel document store. This slice closes both.
+
+- **Open a file0 document in the full `Editor`, not the viewer.** Opening a file0 doc offers **View** or
+  **Edit / annotate** (the workflow should reflect intent, not force a dead reader). Edit loads the file0
+  document into the same `Editor` the native path uses — every capability available — reading its source /
+  `pdf` rendition through the file0 client (the bytes never round-trip the browser, as in 1b).
+- **Saves persist back to file0.** An annotate / redact / page-op / OCR result is written back as a **new
+  version of the `pdf` rendition** (`PUT /v1/documents/{id}/renditions/pdf`, `Provenance::derived(…, source)`);
+  file0's version history (`/versions`) keeps the edit chain. One file0 document, versioned renditions — not a
+  divergent pdf0 copy.
+- **Retire pdf0's own store for suite documents.** When pdf0 is **embedded** (`EMBEDDED` / `FILE0_URL` set),
+  **file0 is the authoritative document store**; pdf0 no longer creates or lists documents in its own
+  `/v1/documents` + `pdf0-postgresql` for suite content. pdf0's `/v1/documents` library view becomes a view
+  **over file0** (it already proxies `/v1/file0/documents`). The document store is what retires — pdf0 may keep
+  Postgres for non-document state (render cache, live-session bookkeeping) if that is simpler than going
+  stateless.
+- **Standalone pdf0 is unchanged.** pdf0 is also a standalone self-hostable product (its own login, no shell,
+  `FILE0_URL` unset); standalone it keeps its embedded `zero-docstore`. "Retirement" removes the *parallel
+  suite* store, not pdf0's ability to stand alone — the split is the existing `EMBEDDED` seam, not a new one.
+- **Authz unchanged.** pdf0 acts on file0 as the **end user** (their Keycloak token, stashed at `/enter`);
+  file0's ReBAC authorizes `view` to read and `edit` to write a rendition. No new grants, no service account.
+- **Crates/endpoints:** `pdf0/{web/src/App.tsx (FileViewer→Editor on a file0 doc), file0.rs (rendition
+  write/version), routes/documents.rs (library→file0), commands.rs (save path→file0)}`, file0 `renditions`/
+  `versions` (already present). **Not** in this slice: word0/grid0 (Phase 2), the remote bus (1c).
+
 ## Phase 2 — shell composition + the cross-app journey (design §5/§7)
 
 - **Capability routing matured** (1c): a capability (e.g. `pdf.sign`) invoked *remotely* on a shared document;
@@ -123,6 +155,16 @@ the 1b slice deliberately side-steps a general bus by having the two services ta
 4. **Rendition-format vocabulary** — pdf0 assumes exactly one `pdf` rendition; the plane allows many. Settle
    `pdf` / `pdf-signed` / `docx` / `ORIGINAL`, and whether a document's "source" format is a first-class field
    (today it is just the oldest rendition).
+5. **Existing pdf0-native suite documents (1d cut-over)** — on retiring pdf0's embedded suite store, what
+   happens to documents already created there? Options: (a) one-shot migrate them into file0 as documents
+   with a `pdf` rendition; (b) treat the embedded store as dev/demo-only and drop it (greenfield). Mirrors
+   file0's own 1a password-user backfill caveat. **Decision needed before 1d ships.**
+6. **Does embedded pdf0 keep any Postgres (1d)?** The *document* store retires to file0; pdf0 may still want
+   Postgres for non-document state (render cache, live-session bookkeeping) or could go stateless when
+   embedded. Lower-stakes — settle during 1d, record in the PR.
+7. **Edit-save granularity (1d)** — persist every in-editor edit as a new `pdf` rendition version
+   (full history, chattier), vs. debounce / save-on-close (fewer versions). Recommended: version on explicit
+   save / close, not per keystroke.
 
 ## Risks to hold
 
@@ -131,9 +173,11 @@ the 1b slice deliberately side-steps a general bus by having the two services ta
   projection ported from pdf0 must be reviewed.
 - **One blob backend, file0's.** Because only file0 touches bytes, the "backends must match across apps" risk
   from the shared-DB model goes away; clients never read blobs directly.
-- **Service-to-service auth.** A client app calling file0 must present a suite token file0 can validate and
-  attribute to the caller's org + user; settle whether that is the end-user's token forwarded or a
-  service-account token with on-behalf-of.
+- ~~**Service-to-service auth.**~~ **Settled in 1b's implementation: the end-user's token is forwarded.**
+  pdf0 stashes the caller's Keycloak token at `/enter` (`S_TOKEN = "id0_token"`) and calls file0 with it
+  (`bearer_auth`); file0 authorizes exactly as for its own UI (`view` to read a rendition, `edit` to write).
+  No service account, no on-behalf-of. Consequence to hold: a client can only act on file0 while the user's
+  token is valid — a background/async capability (not in 1b/1d) would still need a service-account story.
 - **Entitlement honesty** — a cross-app action only works if the org is entitled to the target product; show
   a disabled capability with the reason otherwise (honest state).
 - Every new table/migration/route follows the standards gate (RLS policy shipped per table, tenant-scoped
