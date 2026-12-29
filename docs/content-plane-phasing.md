@@ -155,10 +155,10 @@ still keeps a parallel document store. This slice closes both.
 4. **Rendition-format vocabulary** — pdf0 assumes exactly one `pdf` rendition; the plane allows many. Settle
    `pdf` / `pdf-signed` / `docx` / `ORIGINAL`, and whether a document's "source" format is a first-class field
    (today it is just the oldest rendition).
-5. **Existing pdf0-native suite documents (1d cut-over)** — on retiring pdf0's embedded suite store, what
-   happens to documents already created there? Options: (a) one-shot migrate them into file0 as documents
-   with a `pdf` rendition; (b) treat the embedded store as dev/demo-only and drop it (greenfield). Mirrors
-   file0's own 1a password-user backfill caveat. **Decision needed before 1d ships.**
+5. ~~**Existing pdf0-native suite documents (1d cut-over)**~~ — **settled (2026-12-30): drop them
+   (greenfield).** pdf0's embedded store is dev/demo-only; no migration into file0. 1d removes the embedded
+   suite library/import outright rather than back-filling it. (Standalone pdf0's store is untouched — see
+   1d.)
 6. **Does embedded pdf0 keep any Postgres (1d)?** The *document* store retires to file0; pdf0 may still want
    Postgres for non-document state (render cache, live-session bookkeeping) or could go stateless when
    embedded. Lower-stakes — settle during 1d, record in the PR.
