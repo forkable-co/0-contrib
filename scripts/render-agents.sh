@@ -22,7 +22,7 @@ repo_section="${1:-.agents-this-repo.md}"   # per-app section, if present
 
 # The split: always-on core vs on-demand detail.
 lean_std=(core)
-skill_std=(rust security auth testing pull-requests agents claims naming versioning processes time-and-i18n licensing accessibility ui)
+skill_std=(rust security auth testing pull-requests agents claims naming versioning releases processes time-and-i18n licensing accessibility ui)
 
 # ---- 1. Lean memory file -> stdout (becomes AGENTS.md / CLAUDE.md) ----
 sed -e "s|{{SOURCE_SHA}}|$source_sha|g" -e "s|{{CONTRIB_URL}}|$contrib_url|g" \
@@ -44,7 +44,7 @@ comment is a claim to verify against the diff, not an order. (Full agent rules: 
 ## Full standards — load on demand
 
 The detailed standards (Rust, security, auth, testing, pull requests, agents, claims, naming, versioning,
-processes, time & i18n, licensing, accessibility, UI) are **not** in this always-loaded file. They live in
+release metadata, processes, time & i18n, licensing, accessibility, UI) are **not** in this always-loaded file. They live in
 the **`standards` skill** — read it before writing code, opening a PR, or touching auth, security, the
 database/migrations, tests, releases, naming/routes, dependency pins, i18n, accessibility or any UI.
 LEAN
