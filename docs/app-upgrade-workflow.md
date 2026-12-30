@@ -39,21 +39,26 @@ shows up as a new *component* release whose notes say *"adopts `zero-tenant` 0.5
 v1.2"*. The runtime-updatable **"0" platform pieces** are `gateway`, `id0`, and Keycloak; the
 apps are the rest.
 
-**Decision — the default updatable unit is the umbrella release (the bundle), not the loose
-component.** The apps change independently upstream, but a suite deployment is a *composition*
-with contracts between the parts (the Keycloak **token contract** between `id0`/`gateway`/apps,
-the `/enter` seam). Upgrading `word0` alone can break that contract. So:
+**Decision (confirmed) — support both the tested bundle and per-component upgrades as
+first-class paths; the bundle is the recommended default.** The apps change independently
+upstream, but a suite deployment is a *composition* with contracts between the parts (the
+Keycloak **token contract** between `id0`/`gateway`/apps, the `/enter` seam). Upgrading `word0`
+alone can break that contract — so per-component is offered, but **only inside a declared
+compatibility range** (§6), never unchecked. Concretely:
 
 - The suite publishes **umbrella releases** — each a set of subchart pins proven together
-  (`helm template`/`lint` + an end-to-end gate). This is the safe, compatibility-guaranteed unit.
-- The UI still *itemises per component* (so it reads like TrueNAS's per-app list, and the admin
-  sees "word0 0.22 → 0.23, gateway unchanged, …") and shows each component's substrate
-  provenance — but **applies the set**.
-- A per-component upgrade is an **Advanced** path, offered only inside a declared
-  **compatibility range** (§6).
+  (`helm template`/`lint` + an end-to-end gate). This is the safe, compatibility-guaranteed unit
+  and the **one-click default** the badge points at.
+- The UI *itemises per component* (so it reads like TrueNAS's per-app list — "word0 0.22 → 0.23,
+  gateway unchanged, …", each with its substrate provenance) and lets the admin **apply a single
+  component** too, when the compatibility matrix says that version is green against everything
+  else running.
+- Both paths run through the same executor and the same compatibility check; the difference is
+  only how many components move at once.
 
-This directly answers *"the other apps will also change frequently"*: they change upstream, get
-bundled and tested into a suite release, and the admin adopts the **bundle**.
+This answers *"the other apps will also change frequently"* two ways: the tested **bundle** is
+the drift-proof default, and a customer who needs just one app moved sooner can take the
+**per-component** path within its proven range.
 
 ## 3. The shape of the solution
 
@@ -133,8 +138,10 @@ it gains an `UPDATER_URL` and proxies the same way), built **entirely with `@for
 - **Updates page:** a **card per component** — icon, display name, current → available version,
   a **"What's new"** expander (release notes + the `0-core`/`0-libs`/`0-ui` provenance + any
   migration warnings), and a status `Chip` (up-to-date / update / breaking / blocked).
-- **Primary CTA:** **"Update suite to 0.3"** — applies the tested bundle. A collapsed
-  **Advanced** section lets a power admin move a single component inside its compatible range.
+- **Primary CTA:** **"Update suite to 0.3"** — applies the tested bundle (the recommended path).
+  Each component card also carries its own **Update** action, enabled only when that version is
+  compatibility-green against everything else running — so per-component is a first-class choice,
+  not a buried one, but a card whose move would break a contract shows `blocked` instead.
 - **Apply view:** a live progress list (per component: *pull → migrate → roll → healthy*) over
   **SSE** (the suite already runs SSE — see `word0`'s live transport), ending in success or a
   failure card with **Roll back**. Pre-flight gates: a **snapshot/backup** reminder before any
@@ -181,28 +188,27 @@ it gains an `UPDATER_URL` and proxies the same way), built **entirely with `@for
   (b) extend `versioning.md` with the **channel + compatibility-matrix** rules.
 - **`suite`** (umbrella): the channel definition, the compatibility matrix as umbrella metadata,
   the updater bundled as a component, and a release workflow that stamps annotations + signs.
-- **a new platform service** (catalog + diff + executor + the REST API). See the open decision on
-  name and language in §8.
+- **`updater`** — a new Rust platform service (catalog + diff + the in-cluster helm executor +
+  the REST API); the resolved name/language/executor choices are in §8.
 - **`gateway`**: the `/admin` **Updates** area, proxying to the updater as it already proxies to
   `id0`; built on `@forkable-co/ui`.
 - **`0-common-actions`**: the shared release workflow step that stamps + signs chart annotations,
   so every app repo gets it for free.
 
-## 8. Open decisions
+## 8. Decisions (resolved 2026-12-30)
 
-These are genuine architectural forks; recommendations given, to confirm before building.
-
-1. **Executor default — in-cluster Helm (A) vs GitOps (B).** *Recommend A* for the clone-and-run
-   product (no Argo assumed), with the `Executor` interface so B drops in for ops-heavy customers.
-2. **Updater language — Rust vs Go.** *Recommend Rust* to match `id0`/`gateway` (`zero-http`
-   error contract, one toolchain, the house rules in `rust.md`), driving upgrades via the
-   Kubernetes API + shelling to the pinned `helm` binary. **Go** is the alternative *only* if we
-   want the native Helm SDK badly enough to run a second toolchain — it buys less than it costs.
-3. **Component name.** `naming.md` says platform repos are `0-<thing>`, but runtime services in
-   practice use plain words (`gateway`). *Recommend* a plain-word runtime name — **`updater`** —
-   and a one-line amendment to `naming.md` acknowledging the runtime-service exception.
-4. **Default updatable unit — bundle vs per-component.** *Recommend the bundle* (§2); per-component
-   stays an Advanced, range-checked path.
+1. **Executor — in-cluster Helm (A).** A namespace-scoped service runs `helm upgrade --atomic`,
+   right for the clone-and-run product (no Argo assumed). Built behind the `Executor` interface
+   so the GitOps backend (B) can drop in for ops-heavy customers without touching catalog/diff/UI.
+2. **Language — Rust.** Matches `id0`/`gateway` (`zero-http` error contract, one toolchain, the
+   `rust.md` house rules); drives upgrades via the Kubernetes API + shelling to the pinned `helm`
+   binary.
+3. **Name — `updater`.** A plain-word runtime service like `gateway`. Carry a one-line amendment
+   to `naming.md` acknowledging the runtime-service exception to the `0-<thing>` platform-repo rule.
+4. **Updatable unit — both bundle and per-component, first-class.** The tested **bundle** is the
+   one-click default (the badge points at it); each component also carries its own **Update**
+   action, enabled only when the compatibility matrix says that version is green against
+   everything else running (§2, §4).
 
 ## 9. Consequences
 
