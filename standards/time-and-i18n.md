@@ -32,5 +32,17 @@
     `aria-label`/`placeholder`/`title`/`label` attribute, that is not routed through `t()`. This
     operationalises rule 5 — new un-translated strings cannot merge. A genuinely non-translatable literal
     (e.g. a brand wordmark) is marked with an inline `i18n-ignore` comment.
-11. **New apps adopt both from the start.** The i18n wiring and the `i18n-lint` gate are part of a web app's
-    baseline, not a later retrofit.
+11. **The release build MUST embed the catalogs.** `scripts/i18n-build.mjs` emits a locale only when handed a
+    0-i18n checkout via `ZERO_I18N_DIR` (or, in dev, a sibling `../0-i18n`); with none it silently produces an
+    **English-only** bundle. The image build is where this is enforced: the Dockerfile's web stage clones
+    0-i18n at `.0-i18n-ref` into `ZERO_I18N_DIR` *before* `pnpm build`, and sets `I18N_STRICT=1` so
+    `i18n-build` **fails the build** when no catalog source is present — a release can never silently ship
+    English-only, and the `.0-i18n-ref` pin alone (with no checkout) is inert. Local `pnpm dev`/`build` leave
+    `I18N_STRICT` unset and stay English-only without a checkout.
+    ```dockerfile
+    RUN git clone --quiet https://github.com/forkable-co/0-i18n /0-i18n \
+     && git -C /0-i18n checkout --quiet "$(cat .0-i18n-ref)"
+    ENV ZERO_I18N_DIR=/0-i18n I18N_STRICT=1
+    ```
+12. **New apps adopt all of this from the start.** The i18n wiring, the `i18n-lint` gate, and the
+    catalog-embed build step are part of a web app's baseline, not a later retrofit.
