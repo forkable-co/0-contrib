@@ -32,6 +32,11 @@ service — but **no app uses file0 as its store yet**; each is a silo and a doc
 another. (Blob backends were made uniformly configurable — fs/pg/s3/webdav — across pdf0 and file0 in
 Dec 2026.)
 
+> **Making the byte plane cloud/object-store agnostic** — widening file0's backends to GCS + Azure, a
+> path-style toggle for MinIO/on-prem S3, Secret-backed credentials in the chart, and the remaining
+> compute-portability gaps in the umbrella — is planned in
+> [`backend-agnostic-deployment.md`](backend-agnostic-deployment.md).
+
 ### The three gaps that make it siloed today
 
 1. **No app is a client of file0.** pdf0 (and word0/grid0) embed their own docstore + Postgres instead of
