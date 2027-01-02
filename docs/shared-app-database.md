@@ -88,9 +88,29 @@ mover precisely because it has no legacy standalone deployments to migrate.
 
 ## 6. Decisions to confirm
 
-1. **Keycloak on the shared instance, or its own?** Recommended: **its own** for now — it is heavier, has
-   a different lifecycle and backup profile, and is the IdP's system of record. The passthrough (need #4)
-   makes co-locating it *possible* for operators who want a single instance, without making it the default.
+1. **Keycloak on the shared instance, or its own?** Recommended: **its own Postgres by default**, with the
+   passthrough (need #4) making co-location *possible* but not default. The consolidation rationale of §1
+   does not extend to Keycloak: the apps got thin because file0 took their content, but Keycloak never got
+   thin — it is the IdP's system of record (users, realms, org membership, credential hashes, sessions,
+   event logs). Three reasons to keep it separate:
+   - **Blast radius.** Keycloak is the suite's root of trust — sign-in everywhere depends on it. A
+     separate instance stops a noisy-neighbour app, a bad app migration, or shared-instance maintenance
+     from taking auth down with it.
+   - **Lifecycle mismatch.** Keycloak runs its own Liquibase migrations on its release cadence (pinned
+     26.8.4), independent of the apps; co-locating couples two very different upgrade rhythms.
+   - **Sensitivity.** Identity data is the highest-value target; a dedicated instance is a cleaner
+     isolation/audit boundary than one more database on the shared box.
+
+   So it is a three-tier choice, not binary:
+
+   | Tier | Keycloak database | For |
+   |---|---|---|
+   | Default / production | its own Postgres **instance** | blast-radius + lifecycle + security isolation |
+   | Small single-box self-host | its own **database + role** on the shared instance (via the passthrough) | operators who genuinely want one server |
+   | Never | sharing a database / tables with apps | — |
+
+   *Separate server* is the default; *separate database on the shared server* is an opt-in for minimal
+   deployments; *shared database* is off the table.
 2. **Connection budget.** One instance now fields every app's pool. Size `max_connections` for the sum, or
    front it with pgbouncer; document the default for the turnkey bundle.
 3. **Timing vs. the shared `zero-authz` store** (`platform-content-and-capabilities.md` §10 #5). That
