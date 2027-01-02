@@ -72,8 +72,10 @@ app code to write.
    role per §3, and stores the DSN in a Secret the app reads as `DATABASE_URL`.
 3. **Flip the umbrella defaults.** For each app dependency: `postgresql.enabled=false`,
    `externalDatabase.url` → that app's database on the shared instance.
-4. **Keycloak `externalDatabase` passthrough** — the gap `backend-agnostic-deployment.md` §5.5 already
-   flags — so Keycloak's database can also sit on the shared instance if an operator wants it (see §6).
+4. **Keycloak `externalDatabase` passthrough — already shipped** (the suite's `keycloak-db-config.yaml` +
+   `keycloak.externalDatabase`). `backend-agnostic-deployment.md` §5.5 flagged it as a gap, but it is in
+   place: an operator can already point Keycloak at any managed instance. So co-locating Keycloak on the
+   shared instance (§6 tier 2) needs no new work — just values.
 5. **Per-app standalone charts keep the bundled-Postgres option.** Installing one app on its own (outside
    the umbrella) still defaults to a bundled Postgres; the shared instance is the *umbrella* default, so a
    single-app install stays turnkey.
